@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Lab Act #1</title>
+<script src="chart.umd.min.js"></script>
+<script src="data.js"></script>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background-color: #f5f5f5;
+    margin: 0;
+    padding: 20px;
+}
+
+.container {
+    max-width: 800px;
+    margin: 0 auto;
+    text-align: center;
+}
+
+h1 {
+    color: #333;
+    margin-bottom: 20px;
+}
+
+.controls {
+    margin-bottom: 20px;
+}
+
+.controls > * {
+    margin: 0 10px;
+}
+
+label {
+    font-size: 14px;
+    color: #666;
+}
+
+select, input {
+    padding: 5px;
+    border: 1px solid #ccc;
+    margin-left: 5px;
+}
+
+button {
+    padding: 5px 15px;
+    border: 1px solid #ccc;
+    background: white;
+    cursor: pointer;
+}
+
+.chart-card {
+    background: white;
+    border: 1px solid #ddd;
+    padding: 20px;
+    margin: 0 auto;
+}
+
+canvas {
+    max-height: 400px;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+    <h1>Operational Dashboard</h1>
+    
+    <div class="controls">
+        <label>Metric: <select id="barMetricSelector" onchange="updateChart()">
+            <option value="revenue">Revenue</option>
+            <option value="units">Units Sold</option>
+        </select></label>
+        
+        <label>Start: <input type="date" id="startDate" value="2026-01-01"></label>
+        
+        <label>End: <input type="date" id="endDate" value="2026-01-31"></label>
+        
+        <button onclick="updateChart()">Apply Filter</button>
+    </div>
+
+    <div class="chart-card">
+        <canvas id="myChart"></canvas>
+    </div>
+</div>
+
+<script>
+// Data loaded from data.js file
+
+const ctx = document.getElementById('myChart').getContext('2d');
+
+let myChart = new Chart(ctx, {
+    data: {
+        labels: fullData.map(d => d.date),
+        datasets: [
+            {
+                type: 'bar',
+                label: 'Bar Metric',
+                data: fullData.map(d => d.revenue),
+                backgroundColor: 'rgba(54, 162, 235, 0.5)'
+            },
+            {
+                type: 'line',
+                label: 'Units Sold (Trend)',
+                data: fullData.map(d => d.units),
+                borderColor: 'red',
+                fill: false
+            }
+        ]
+    },
+    options: {
+        responsive: true,
+        scales: {
+            y: {
+                beginAtZero: true
+            }
+        }
+    }
+});
+
+function updateChart() {
+    const start = document.getElementById('startDate').value;
+    const end = document.getElementById('endDate').value;
+    const barMetric = document.getElementById('barMetricSelector').value;
+    const filtered = fullData.filter(item => item.date >= start && item.date <= end);
+    
+    myChart.data.labels = filtered.map(item => item.date);
+    myChart.data.datasets[0].data = filtered.map(item => item[barMetric]);
+    myChart.data.datasets[1].data = filtered.map(item => item.units);
+    myChart.update();
+}
+</script>
+
+</body>
+</html>

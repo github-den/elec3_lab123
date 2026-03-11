@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Lab Act #3</title>
+<script src="chart.umd.min.js"></script>
+<script src="papaparse.min.js"></script>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background-color: #f5f5f5;
+    margin: 0;
+    padding: 20px;
+}
+
+.container {
+    max-width: 800px;
+    margin: 0 auto;
+    text-align: center;
+}
+
+h1 {
+    color: #333;
+    margin-bottom: 20px;
+}
+
+.upload-area {
+    border: 1px dashed #999;
+    padding: 15px;
+    margin-bottom: 20px;
+    cursor: pointer;
+    background: #fafafa;
+}
+
+.file-input {
+    display: none;
+}
+
+.controls {
+    margin-bottom: 20px;
+}
+
+.controls > * {
+    margin: 0 10px;
+}
+
+label {
+    font-size: 14px;
+    color: #666;
+}
+
+input {
+    padding: 5px;
+    border: 1px solid #ccc;
+    margin-left: 5px;
+}
+
+button {
+    padding: 5px 15px;
+    border: 1px solid #ccc;
+    background: white;
+    cursor: pointer;
+}
+
+.chart-card {
+    background: white;
+    border: 1px solid #ddd;
+    padding: 20px;
+    margin: 0 auto;
+    min-height: 300px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.no-data {
+    color: #999;
+}
+
+canvas {
+    max-height: 400px;
+    width: 100% !important;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+    <h1>Performance Dashboard</h1>
+
+    <div class="controls">
+        <button onclick="document.getElementById('csvFile').click()">Upload CSV</button>
+        <input type="file" id="csvFile" class="file-input" accept=".csv" onchange="loadAndProcess()">
+        
+        <label>Start: <input type="date" id="startDate" onchange="updateChart()"></label>
+        
+        <label>End: <input type="date" id="endDate" onchange="updateChart()"></label>
+        
+        <button onclick="updateChart()">Apply Filter</button>
+    </div>
+
+    <div class="chart-card" id="chartContainer">
+        <div class="no-data">Upload a CSV file to view data</div>
+        <canvas id="myChart" style="display: none;"></canvas>
+    </div>
+</div>
+
+<script>
+let fullData = [];
+let myChart;
+
+function loadAndProcess() {
+    const file = document.getElementById('csvFile').files[0];
+    if (!file) return;
+    
+    Papa.parse(file, {
+        header: true,
+        dynamicTyping: true,
+        complete: function(results) {
+            fullData = results.data.filter(row => Object.values(row).some(val => val !== null && val !== ''));
+            updateChart();
+        }
+    });
+}
+
+function updateChart() {
+    if (fullData.length === 0) return;
+    
+    const start = document.getElementById('startDate').value;
+    const end = document.getElementById('endDate').value;
+    
+    let filtered = fullData.filter(d => {
+        const date = d[Object.keys(d)[0]];
+        if (start && end) return date >= start && date <= end;
+        return true;
+    });
+    
+    const canvas = document.getElementById('myChart');
+    const ctx = canvas.getContext('2d');
+    
+    if (myChart) myChart.destroy();
+    
+    document.querySelector('.no-data').style.display = 'none';
+    canvas.style.display = 'block';
+    
+    const keys = Object.keys(fullData[0]);
+    
+    myChart = new Chart(ctx, {
+        data: {
+            labels: filtered.map(d => d[keys[0]]),
+            datasets: [
+                {
+                    type: 'bar',
+                    label: keys[1],
+                    data: filtered.map(d => d[keys[1]]),
+                    backgroundColor: 'rgba(54, 162, 235, 0.5)'
+                },
+                {
+                    type: 'line',
+                    label: keys[2],
+                    data: filtered.map(d => d[keys[2]]),
+                    borderColor: '#e74c3c',
+                    fill: false
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false
+        }
+    });
+}
+</script>
+
+</body>
+</html>
